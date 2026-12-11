@@ -252,6 +252,7 @@ body.pdf .pg{display:inline}
 .f-ct{grid-column:1/3}.fin .f-pdf{grid-column:3/5}
 .f-ct a{text-decoration:none;font-size:15px}.f-ct a:hover,.f-top a:hover{text-decoration:underline;text-underline-offset:3px}
 .fin-soon{font-size:15px;opacity:.6;cursor:default}
+.f-pdf.off{visibility:hidden}   /* PDF 준비 전까지 숨김. 칸은 남겨 다른 요소 자리 그대로 */
 .f-top a{text-decoration:none}
 .fin a:focus-visible{outline:2px solid var(--fc);outline-offset:3px}
 @media (max-width:760px){.fin .f-pdf,.f-ct{grid-column:auto}.f-ct{grid-column:1/-1}.fin-t{grid-template-columns:1fr 1fr;row-gap:28px}.fin-t .fin-n{grid-column:1/-1;grid-row:1}.fin-t .fin-x{grid-row:2;margin-top:0}.fin-t .fin-sl,.fin-t .fin-sr{grid-row:3}.fin-sl,.fin-sr{font-size:10px}}
@@ -310,7 +311,7 @@ body.pdf .pg{display:inline}
 .case{scrollbar-width:thin;scrollbar-color:rgba(0,63,84,.45) transparent;background:#F8CDB9;color:var(--ink)}
 html.case-open{overflow:hidden}   /* 케이스가 열려 있는 동안 뒤 페이지 스크롤바를 숨겨, 보이는 스크롤바 = 케이스 위치 */
 /* 비핸스 레퍼런스처럼 여백 없이 타일로 꽉 채움: 바깥 10px, 타일 사이 10px */
-/* 케이스 = 글 없이 비주얼로 읽히는 5단 패턴: 표지 → 컨셉 → 메인 비주얼 → 확장 예시 → 목업. 섹션엔 작은 번호 라벨만 */
+/* 케이스 = 글 없이 비주얼로 읽히는 5단 패턴: 표지 → 콘셉트 → 메인 비주얼 → 확장 예시 → 목업. 섹션엔 작은 번호 라벨만 */
 .cv{position:relative;height:100vh;height:100svh;background:var(--pc);color:var(--pf);overflow:hidden}
 .cv-v{position:absolute;inset:0;height:100%}
 .cv.plain .cv-v,.cv.plain .cv-v img{background:inherit}.cv.plain .cv-v img{object-fit:contain}.cv.plain::after,.cv.plain .cv-t{display:none}   /* 글자가 들어 있는 표지: 통째로 보이고 제목 오버레이 없음 (제목은 overview에) */
@@ -395,10 +396,6 @@ html.case-open{overflow:hidden}   /* 케이스가 열려 있는 동안 뒤 페�
 .cs-row>figure,.cs-col{flex:1 1 0;min-width:0;margin:0}
 .cs-col{display:flex;flex-direction:column;gap:var(--gap)}.cs-col>figure{flex:1 1 0;margin:0}
 .cs .cs-row img{width:100%;height:100%;object-fit:cover;display:block}
-/* HIRANG exhibition photos: lift indoor exposure and warm the paper tones. */
-.cs img[src="img/hirang/exhibition-1.jpg"]{filter:brightness(1.16) contrast(1.04) sepia(.10) saturate(1.10)}
-.cs img[src="img/hirang/exhibition-2.jpg"]{filter:brightness(1.13) contrast(1.06) sepia(.05) saturate(1.14)}
-.cs img[src="img/hirang/exhibition-3.jpg"]{filter:brightness(1.27) contrast(1.07) sepia(.14) saturate(1.08)}
 @media (max-width:640px){.cs-row{flex-direction:column}.cs-row>figure,.cs-col{flex:none}}
 .cs .fg-motion{grid-column:1/-1;background:#FFF9EA}.cs .fg-motion iframe{display:block;width:100%;aspect-ratio:16/9;border:0;pointer-events:none;background:#FFF9EA}
 .cs .fg-loop video{display:block;width:100%;height:auto;aspect-ratio:16/9;background:#FDF8EA}
@@ -505,25 +502,25 @@ html.case-open{overflow:hidden}   /* 케이스가 열려 있는 동안 뒤 페�
         <div class="cr-set">
         <dl class="cr"><dt>Portfolio</dt><dd>Service &amp; Product Planning</dd><dt>Name</dt><dd>Lee Jaehee</dd><dt>Education</dt><dd>을지대학교 의료홍보디자인학과</dd><dt>Graduation</dt><dd>February 2027 · Expected</dd><dt>Certification</dt><dd><span class="keep">ADsP</span> · 컴퓨터활용능력 2급</dd><dt>Interests</dt><dd>Brand Strategy · AI Planning</dd></dl>
         <dl class="cr"><p class="cr-h">Production Credits</p><dt>Research</dt><dd>시장 조사 · 경쟁사 분석</dd><dt>Strategy</dt><dd>브랜드 전략 · PR 기획</dd><dt>Concept Development</dt><dd>콘셉트 및 아이디어 발굴</dd><dt>Service Planning</dt><dd>서비스 구조 · 사용자 흐름</dd><dt>Prototyping</dt><dd>UI/UX 프로토타입</dd><dt>Art Direction</dt><dd>비주얼 콘셉트 · 그래픽</dd><dt>Package Design</dt><dd>패키지 설계 및 제작</dd><dt>Motion Graphics</dt><dd>영상 편집 · 모션그래픽</dd><dt>Web Publishing</dt><dd>AI 활용 웹 제작 및 배포</dd></dl>
-        <dl class="cr"><p class="cr-h">Filmography</p><dt>HIRANG</dt><dd>Service &amp; Branding</dd><dt>MyBrown</dt><dd>PR &amp; Communication</dd><dt>치유의 공간</dt><dd>Service &amp; UX</dd><dt>하예라</dt><dd>Brand Identity</dd><dt>딱 2%가 부족한 당신에게</dt><dd>Public Campaign</dd><dt>어머나운동본부</dt><dd>Public Advertising</dd><dt>Fortune KitKat</dt><dd>Promotion</dd><dt>일룸</dt><dd>Brand Communication</dd><dt>맵있는 2002</dt><dd>Campaign Planning</dd><dt>OCEAN &amp; AIR SPACE</dt><dd>Visual Design</dd></dl>
+        <dl class="cr"><p class="cr-h">Filmography</p><dt>HIRANG</dt><dd>Service &amp; Branding</dd><dt>MyBrown</dt><dd>PR &amp; Communication</dd><dt>치유의 공간</dt><dd>Service &amp; UX</dd><dt>하예라</dt><dd>Brand Identity</dd><dt>공익광고</dt><dd>Public Advertising</dd><dt>일룸</dt><dd>Brand Communication</dd><dt>동대문엽기떡볶이</dt><dd>Campaign Planning</dd></dl>
         <dl class="cr"><p class="cr-h">Production Tools</p><dt>Graphics</dt><dd>Photoshop · Illustrator</dd><dt>Editorial</dt><dd>InDesign</dd><dt>Interface</dt><dd>Figma</dd><dt>Presentation</dt><dd>PowerPoint</dd><dt>Motion</dt><dd>After Effects · Premiere Pro</dd><dt>Publishing</dt><dd>GitHub Pages</dd><dt>Database</dt><dd>Supabase · AI 활용</dd></dl>
-        <dl class="cr"><p class="cr-h">Portfolio Credits</p><dt>Conceived by</dt><dd>Lee Jaehee</dd><dt>Planned by</dt><dd>Lee Jaehee</dd><dt>Designed by</dt><dd>Lee Jaehee</dd><dt>Development</dt><dd>AI-Assisted Development</dd><dt>Typeface</dt><dd>Corinthia · Pretendard</dd><dt>Edition</dt><dd>2026 Portfolio</dd><dt>Copyright</dt><dd>© 2026 Lee Jaehee</dd><dt>Contact</dt><dd><span class="keep">jhwogml216@gmail.com</span></dd></dl>
+        <dl class="cr"><p class="cr-h">Portfolio Credits</p><dt>Conceived by</dt><dd>Lee Jaehee</dd><dt>Planned by</dt><dd>Lee Jaehee</dd><dt>Designed by</dt><dd>Lee Jaehee</dd><dt>Development</dt><dd>AI-Assisted Development</dd><dt>Typeface</dt><dd>Pretendard · Corinthia · Instrument Serif · GFS Didot · Whisper</dd><dt>Edition</dt><dd>2026 Portfolio</dd><dt>Copyright</dt><dd>© 2026 Lee Jaehee</dd><dt>Contact</dt><dd><span class="keep">jhwogml216@gmail.com</span></dd></dl>
         <p class="cr-end">End of Credits</p>
         </div>
         <div class="cr-set" aria-hidden="true">
         <dl class="cr"><dt>Portfolio</dt><dd>Service &amp; Product Planning</dd><dt>Name</dt><dd>Lee Jaehee</dd><dt>Education</dt><dd>을지대학교 의료홍보디자인학과</dd><dt>Graduation</dt><dd>February 2027 · Expected</dd><dt>Certification</dt><dd><span class="keep">ADsP</span> · 컴퓨터활용능력 2급</dd><dt>Interests</dt><dd>Brand Strategy · AI Planning</dd></dl>
         <dl class="cr"><p class="cr-h">Production Credits</p><dt>Research</dt><dd>시장 조사 · 경쟁사 분석</dd><dt>Strategy</dt><dd>브랜드 전략 · PR 기획</dd><dt>Concept Development</dt><dd>콘셉트 및 아이디어 발굴</dd><dt>Service Planning</dt><dd>서비스 구조 · 사용자 흐름</dd><dt>Prototyping</dt><dd>UI/UX 프로토타입</dd><dt>Art Direction</dt><dd>비주얼 콘셉트 · 그래픽</dd><dt>Package Design</dt><dd>패키지 설계 및 제작</dd><dt>Motion Graphics</dt><dd>영상 편집 · 모션그래픽</dd><dt>Web Publishing</dt><dd>AI 활용 웹 제작 및 배포</dd></dl>
-        <dl class="cr"><p class="cr-h">Filmography</p><dt>HIRANG</dt><dd>Service &amp; Branding</dd><dt>MyBrown</dt><dd>PR &amp; Communication</dd><dt>치유의 공간</dt><dd>Service &amp; UX</dd><dt>하예라</dt><dd>Brand Identity</dd><dt>딱 2%가 부족한 당신에게</dt><dd>Public Campaign</dd><dt>어머나운동본부</dt><dd>Public Advertising</dd><dt>Fortune KitKat</dt><dd>Promotion</dd><dt>일룸</dt><dd>Brand Communication</dd><dt>맵있는 2002</dt><dd>Campaign Planning</dd><dt>OCEAN &amp; AIR SPACE</dt><dd>Visual Design</dd></dl>
+        <dl class="cr"><p class="cr-h">Filmography</p><dt>HIRANG</dt><dd>Service &amp; Branding</dd><dt>MyBrown</dt><dd>PR &amp; Communication</dd><dt>치유의 공간</dt><dd>Service &amp; UX</dd><dt>하예라</dt><dd>Brand Identity</dd><dt>공익광고</dt><dd>Public Advertising</dd><dt>일룸</dt><dd>Brand Communication</dd><dt>동대문엽기떡볶이</dt><dd>Campaign Planning</dd></dl>
         <dl class="cr"><p class="cr-h">Production Tools</p><dt>Graphics</dt><dd>Photoshop · Illustrator</dd><dt>Editorial</dt><dd>InDesign</dd><dt>Interface</dt><dd>Figma</dd><dt>Presentation</dt><dd>PowerPoint</dd><dt>Motion</dt><dd>After Effects · Premiere Pro</dd><dt>Publishing</dt><dd>GitHub Pages</dd><dt>Database</dt><dd>Supabase · AI 활용</dd></dl>
-        <dl class="cr"><p class="cr-h">Portfolio Credits</p><dt>Conceived by</dt><dd>Lee Jaehee</dd><dt>Planned by</dt><dd>Lee Jaehee</dd><dt>Designed by</dt><dd>Lee Jaehee</dd><dt>Development</dt><dd>AI-Assisted Development</dd><dt>Typeface</dt><dd>Corinthia · Pretendard</dd><dt>Edition</dt><dd>2026 Portfolio</dd><dt>Copyright</dt><dd>© 2026 Lee Jaehee</dd><dt>Contact</dt><dd><span class="keep">jhwogml216@gmail.com</span></dd></dl>
+        <dl class="cr"><p class="cr-h">Portfolio Credits</p><dt>Conceived by</dt><dd>Lee Jaehee</dd><dt>Planned by</dt><dd>Lee Jaehee</dd><dt>Designed by</dt><dd>Lee Jaehee</dd><dt>Development</dt><dd>AI-Assisted Development</dd><dt>Typeface</dt><dd>Pretendard · Corinthia · Instrument Serif · GFS Didot · Whisper</dd><dt>Edition</dt><dd>2026 Portfolio</dd><dt>Copyright</dt><dd>© 2026 Lee Jaehee</dd><dt>Contact</dt><dd><span class="keep">jhwogml216@gmail.com</span></dd></dl>
         <p class="cr-end">End of Credits</p>
         </div>
         <div class="cr-set" aria-hidden="true">
         <dl class="cr"><dt>Portfolio</dt><dd>Service &amp; Product Planning</dd><dt>Name</dt><dd>Lee Jaehee</dd><dt>Education</dt><dd>을지대학교 의료홍보디자인학과</dd><dt>Graduation</dt><dd>February 2027 · Expected</dd><dt>Certification</dt><dd><span class="keep">ADsP</span> · 컴퓨터활용능력 2급</dd><dt>Interests</dt><dd>Brand Strategy · AI Planning</dd></dl>
         <dl class="cr"><p class="cr-h">Production Credits</p><dt>Research</dt><dd>시장 조사 · 경쟁사 분석</dd><dt>Strategy</dt><dd>브랜드 전략 · PR 기획</dd><dt>Concept Development</dt><dd>콘셉트 및 아이디어 발굴</dd><dt>Service Planning</dt><dd>서비스 구조 · 사용자 흐름</dd><dt>Prototyping</dt><dd>UI/UX 프로토타입</dd><dt>Art Direction</dt><dd>비주얼 콘셉트 · 그래픽</dd><dt>Package Design</dt><dd>패키지 설계 및 제작</dd><dt>Motion Graphics</dt><dd>영상 편집 · 모션그래픽</dd><dt>Web Publishing</dt><dd>AI 활용 웹 제작 및 배포</dd></dl>
-        <dl class="cr"><p class="cr-h">Filmography</p><dt>HIRANG</dt><dd>Service &amp; Branding</dd><dt>MyBrown</dt><dd>PR &amp; Communication</dd><dt>치유의 공간</dt><dd>Service &amp; UX</dd><dt>하예라</dt><dd>Brand Identity</dd><dt>딱 2%가 부족한 당신에게</dt><dd>Public Campaign</dd><dt>어머나운동본부</dt><dd>Public Advertising</dd><dt>Fortune KitKat</dt><dd>Promotion</dd><dt>일룸</dt><dd>Brand Communication</dd><dt>맵있는 2002</dt><dd>Campaign Planning</dd><dt>OCEAN &amp; AIR SPACE</dt><dd>Visual Design</dd></dl>
+        <dl class="cr"><p class="cr-h">Filmography</p><dt>HIRANG</dt><dd>Service &amp; Branding</dd><dt>MyBrown</dt><dd>PR &amp; Communication</dd><dt>치유의 공간</dt><dd>Service &amp; UX</dd><dt>하예라</dt><dd>Brand Identity</dd><dt>공익광고</dt><dd>Public Advertising</dd><dt>일룸</dt><dd>Brand Communication</dd><dt>동대문엽기떡볶이</dt><dd>Campaign Planning</dd></dl>
         <dl class="cr"><p class="cr-h">Production Tools</p><dt>Graphics</dt><dd>Photoshop · Illustrator</dd><dt>Editorial</dt><dd>InDesign</dd><dt>Interface</dt><dd>Figma</dd><dt>Presentation</dt><dd>PowerPoint</dd><dt>Motion</dt><dd>After Effects · Premiere Pro</dd><dt>Publishing</dt><dd>GitHub Pages</dd><dt>Database</dt><dd>Supabase · AI 활용</dd></dl>
-        <dl class="cr"><p class="cr-h">Portfolio Credits</p><dt>Conceived by</dt><dd>Lee Jaehee</dd><dt>Planned by</dt><dd>Lee Jaehee</dd><dt>Designed by</dt><dd>Lee Jaehee</dd><dt>Development</dt><dd>AI-Assisted Development</dd><dt>Typeface</dt><dd>Corinthia · Pretendard</dd><dt>Edition</dt><dd>2026 Portfolio</dd><dt>Copyright</dt><dd>© 2026 Lee Jaehee</dd><dt>Contact</dt><dd><span class="keep">jhwogml216@gmail.com</span></dd></dl>
+        <dl class="cr"><p class="cr-h">Portfolio Credits</p><dt>Conceived by</dt><dd>Lee Jaehee</dd><dt>Planned by</dt><dd>Lee Jaehee</dd><dt>Designed by</dt><dd>Lee Jaehee</dd><dt>Development</dt><dd>AI-Assisted Development</dd><dt>Typeface</dt><dd>Pretendard · Corinthia · Instrument Serif · GFS Didot · Whisper</dd><dt>Edition</dt><dd>2026 Portfolio</dd><dt>Copyright</dt><dd>© 2026 Lee Jaehee</dd><dt>Contact</dt><dd><span class="keep">jhwogml216@gmail.com</span></dd></dl>
         <p class="cr-end">End of Credits</p>
         </div>
       </div></div>
@@ -601,7 +598,7 @@ html.case-open{overflow:hidden}   /* 케이스가 열려 있는 동안 뒤 페�
   </div>
   <div class="g6 row fin-b">
     <div class="f-ct"><span class="lbl">Contact</span><a href="mailto:jhwogml216@gmail.com">jhwogml216@gmail.com</a><a href="tel:01049054687">010-4905-4687</a></div>
-    <div class="f-pdf"><span class="lbl">Portfolio PDF</span><span id="dl" class="fin-soon">준비 중</span></div>
+    <div class="f-pdf off" aria-hidden="true"><span class="lbl">Portfolio PDF</span><span id="dl" class="fin-soon">준비 중</span></div>
     <div class="devtools" hidden><span class="lbl">화면</span><span class="tools"><button class="link" id="pdf" aria-pressed="false">PDF 정지 화면</button><button class="link" id="reset">다시 덮기</button></span></div>
     <div class="f-top"><a class="lbl" href="#top">Back to Top ↑</a></div>
   </div>
@@ -661,7 +658,7 @@ const ACASE=[
   critL:'한계',crit:['팀원과의 세부 분업은 확인하지 못해 내가 한 부분만 적었다.']},
  // 2022 · 개인 · 글은 과제전 보드 그대로
  {k:'일룸',fd:'Brand Communication',kw:['1인 가구', '멀티가구', '커스텀', '브랜드 캠페인'],tools:['Photoshop', 'InDesign'],y:'2022',h:'나만의 방을 커스텀하라',s:"1인 가구를 위한 일룸 멀티가구 캠페인 Customized 1 l'oom",img:null,bg:'#D8A396',fg:'#F8CDB9',
-  ovSub:"CUSTOMIZED 1 l'oom",ov:['1인 가구 시대가 열렸다. 1인 가구가 10가구 중 4가구에 달한다. 혼자 사는 가구가 증가하면서 실용적이면서도 공간 효율이 좋은 소형 제품이 인기를 끌고 있다.','그러나 여러 가구 업계에서 1인 가구를 위한 멀티가구를 선보이고 있음에도 제대로 된 마케팅이 이루어지고 있지 않다.','또한 일룸은 다른 가구 업계와는 달리 프리미엄 모델을 선보이고 있지 않다. 따라서 이번 캠페인을 통해 이전에 출시된 멀티가구를 다시 한번 선보여 빛을 발하고자 한다.','“제대로 된 1인 가구 맞춤형, 프리미엄 멀티가구”를 키워드 문장으로, ‘나만의 방을 커스텀하라’를 슬로건으로 정하여 <Customized 1 Room> 컨셉을 도출하였다. 더 나아가 꿈, 소망을 부가 컨셉으로 잡았다.']},
+  ovSub:"CUSTOMIZED 1 l'oom",ov:['1인 가구 시대가 열렸다. 1인 가구가 10가구 중 4가구에 달한다. 혼자 사는 가구가 증가하면서 실용적이면서도 공간 효율이 좋은 소형 제품이 인기를 끌고 있다.','그러나 여러 가구 업계에서 1인 가구를 위한 멀티가구를 선보이고 있음에도 제대로 된 마케팅이 이루어지고 있지 않다.','또한 일룸은 다른 가구 업계와는 달리 프리미엄 모델을 선보이고 있지 않다. 따라서 이번 캠페인을 통해 이전에 출시된 멀티가구를 다시 한번 선보여 빛을 발하고자 한다.','“제대로 된 1인 가구 맞춤형, 프리미엄 멀티가구”를 키워드 문장으로, ‘나만의 방을 커스텀하라’를 슬로건으로 정하여 <Customized 1 Room> 콘셉트을 도출하였다. 더 나아가 꿈, 소망을 부가 콘셉트으로 잡았다.']},
  // 2022 · 개인 · 글은 제안서 1장 '제안 배경 및 개요'에서
  {k:'동대문엽기떡볶이',fd:'Campaign Planning',kw:['리마인드 스토어', '이미지 회복', '학창시절 추억', '2002년 초심'],tools:['Illustrator','Photoshop'],y:'2022',h:'그 시절, 우리가 사랑한 떡볶이',s:'이미지 회복을 위한 리마인드 스토어 제안서',img:null,bg:'#D8A396',fg:'#F8CDB9',
   ovSub:'제안 배경 및 개요',ov:['최근 몇 년간 인플레이션으로 떡볶이 가격에 부담을 느끼는 사람들이 많아졌다. 오랫동안 인기를 얻었던 동대문엽기떡볶이는 여러 논란과 비싼 가격으로 점점 이미지가 실추되었고, 이제는 전환점이 필요해 보였다.','이미지 회복을 위한 리마인드 스토어를 진행한다.','동대문엽기떡볶이의 가장 큰 특징인 매운맛과 브랜드의 이전 이미지\n‘학창시절 추억의 떡볶이’⁠를 결합해 마케팅을 진행한다.','목표 · 2002년 초심으로 돌아가 고객들이 잊지 못할 맛과 즐거움을 선물한다.']}
@@ -990,14 +987,14 @@ const PAGES={
   ['Research','',['persona.jpg','journey-1.jpg','journey-2.jpg','|','ia.jpg','flow.jpg','ext-1.jpg','|','ext-2.jpg','ext-3.jpg'],'rows'],   // 1줄 퍼소나+저니맵 (원래대로) · 2줄 IA · 플로우를 같은 크기로
   ['Prototype','Figma 프로토타입',['figma:https://www.figma.com/embed?embed_host=share&url=https%3A%2F%2Fwww.figma.com%2Fproto%2FKcw1MjxJmSwuEqKtdimFxH%2FUX-team-project%3Fnode-id%3D285-12925%26page-id%3D0%253A1%26starting-point-node-id%3D285%253A12925%26scaling%3Dscale-down']]]},
  '공익광고':{dir:'psa',nocover:1,tag:'2인 팀 프로젝트 · 포스터 2편',
-  brief:[[['광고 주제','어린 암환자를 위한 모발 기부 · 공익광고'],['광고 목표','소아암 환자가 항암치료 중 겪는 탈모를 해결하기 위한 모발기부에 참여하게 한다.'],['목표 집단','모발기부를 접하지 못했던 사람, 알고 있었으나 기부에 부담을 가진 사람'],['배경','어머나운동 기부자는 2018년 1,730명에서 2020년 22,260명으로 늘었지만, 가발 하나에 약 200명의 기부가 필요해 한 달에 6~7개 정도만 만들어진다.'],['전략','기부 기준이 생머리 25cm에서 많이 손상되지 않은 염색 · 파마모 25cm 이상으로 바뀌어 부담이 줄었다는 점을 강조한다.'],['핵심 컨셉','머리카락을 어린 암환자에 비유하여 표현'],['매체','SNS · 검색 · 디스플레이 · 옥외 · 리워드형 광고 · 인쇄']],[['광고 주제','불법 스포츠 도박 근절 · 공익광고'],['헤드라인','찍고, 붓고, 즐겨서 인생에 남는 게 뭐가 있습니까?'],['바디 카피','당신이 찍는 번호들은, 당신이 붓는 돈은, 당신이 즐기는 불법 스포츠 도박은, 정말 당신의 인생을 이롭게 하고 있습니까?\n불법 스포츠 도박 근절만이 당신을 이롭게 합니다.'],['비주얼','번호마다 불법 스포츠 도박을 즐긴 날짜가 표시된 달력'],['출품','2022 부산국제디자인어워드 · 커뮤니케이션디자인 부문'],['매체','포스터']]],   // ① 브리프.pdf (2022) 발췌 · ② 포스터 문구와 출품 확인서에서만 (따로 쓴 브리프 없음)
+  brief:[[['광고 주제','어린 암 환자를 위한 모발 기부 · 공익광고'],['광고 목표','소아암 환자가 항암치료 중 겪는 탈모를 해결하기 위한 모발 기부에 참여하게 한다.'],['목표 집단','모발 기부를 접하지 못했던 사람, 알고 있었으나 기부에 부담을 가진 사람'],['배경','어머나운동 기부자는 2018년 1,730명에서 2020년 22,260명으로 늘었지만, 가발 하나에 약 200명의 기부가 필요해 한 달에 6~7개 정도만 만들어진다.'],['전략','기부 기준이 생머리 25cm에서 많이 손상되지 않은 염색 · 파마모 25cm 이상으로 바뀌어 부담이 줄었다는 점을 강조한다.'],['핵심 콘셉트','머리카락을 어린 암 환자에 비유하여 표현'],['매체','SNS · 검색 · 디스플레이 · 옥외 · 리워드형 광고 · 인쇄']],[['광고 주제','불법 스포츠 도박 근절 · 공익광고'],['헤드라인','찍고, 붓고, 즐겨서 인생에 남는 게 뭐가 있습니까?'],['바디 카피','당신이 찍는 번호들은, 당신이 붓는 돈은, 당신이 즐기는 불법 스포츠 도박은, 정말 당신의 인생을 이롭게 하고 있습니까?\n불법 스포츠 도박 근절만이 당신을 이롭게 합니다.'],['비주얼','번호마다 불법 스포츠 도박을 즐긴 날짜가 표시된 달력'],['출품','2022 부산국제디자인어워드 · 커뮤니케이션디자인 부문'],['매체','포스터']]],   // ① 브리프.pdf (2022) 발췌 · ② 포스터 문구와 출품 확인서에서만 (따로 쓴 브리프 없음)
   secs:[   // 표지는 '공익광고'로만, 안에서 프로젝트 2개로 나눔
   ['@','25cm인 당신도 가능합니다','어머나운동본부','2022'],
   ['Poster','포스터',['series-1.jpg','series-2.jpg','series-3.jpg'],'rows'],   // PSD 원본 3장 (Series 1~3)
   ['@','찍고, 붓고, 즐겨서 인생에 남는 게 뭐가 있습니까?','찍고, 붓고, 즐겨서','2022'],
   ['Poster','포스터',['../gambling/main.jpg','mockup-1.jpg','mockup-2.jpg'],'rows']]},
  '하예라':{dir:'hayera',cover:'cover.jpg',tag:'개인 프로젝트',secs:[   // 목업작업 폴더 최종본 (12/6 · 12/13 수정본)
-  ['Concept','컨셉',['concept.jpg']],['Main Visual','메인 비주얼',['main.jpg']],
+  ['Concept','콘셉트',['concept.jpg']],['Main Visual','메인 비주얼',['main.jpg']],
   ['Extension — Package','확장 예시 · 패키지',['ext-1.jpg',['ext-2.jpg','ext-3.jpg']],'rows'],
   ['Mockup','목업',['mockup-1.jpg','mockup-2.jpg','|','mockup-3.jpg','mockup-4.jpg'],'rows']]},
  '일룸':{dir:'iloom',cover:'cover.jpg',tag:'개인 프로젝트',secs:[   // 과제전 보드 배치대로: 로고 → 로고타입 · 폰트 · 컬러 → 모티프 → 목업
@@ -1006,12 +1003,12 @@ const PAGES={
   ['Proposal','제안 개요',['slide-04.jpg','slide-05.jpg'],'rows'],
   ['Market','시장 · 트렌드 분석',['slide-07.jpg','slide-08.jpg','|','slide-09.jpg','slide-10.jpg'],'rows'],
   ['Brand','자사 · 소비자 분석',['slide-15.jpg','slide-16.jpg','|','slide-25.jpg','slide-26.jpg'],'rows'],
-  ['Concept','컨셉 도출',['slide-28.jpg','slide-29.jpg'],'rows'],
+  ['Concept','콘셉트 도출',['slide-28.jpg','slide-29.jpg'],'rows'],
   ['Benchmark','벤치마킹',['slide-31.jpg','slide-36.jpg'],'rows'],
   ['Design','디자인 시스템',['slide-44.jpg','slide-45.jpg'],'rows'],
   ['Mockup','목업',['mk-poster-wall.jpg','mk-poster-flat.jpg','|','mk-poster.jpg','mk-sticker.jpg','|','mk-diary.jpg','mk-pen.jpg'],'rows']]}   // 목업은 원본 폴더의 개별 사진 (제안서 슬라이드 대신)
 };
-const pageOf=p=>PAGES[p.k]||{dir:p.k.toLowerCase().replace(/[^a-z0-9]+/g,'-'),cover:p.img,tag:'',secs:[['Concept','컨셉',['concept.jpg']],['Main Visual','메인 비주얼',['main.jpg']],['Extension','확장 예시',['ext-1.jpg','ext-2.jpg'],'two'],['Mockup','목업',['mockup-1.jpg']]]};
+const pageOf=p=>PAGES[p.k]||{dir:p.k.toLowerCase().replace(/[^a-z0-9]+/g,'-'),cover:p.img,tag:'',secs:[['Concept','콘셉트',['concept.jpg']],['Main Visual','메인 비주얼',['main.jpg']],['Extension','확장 예시',['ext-1.jpg','ext-2.jpg'],'two'],['Mockup','목업',['mockup-1.jpg']]]};
 document.querySelectorAll('#arc [data-c]').forEach(b=>{const c=CASES[+b.dataset.c],t=(pageOf(c).tag||'').split(' · ')[0],f=b.querySelector('.arc-f');if(t&&f)f.textContent=[t,c.fd].filter(Boolean).join(' · ')});   // 아카이브 줄에도 개인 · 팀 표시
 // 'rows' 섹션: '|'로 줄을 나누고, 줄 안 사진은 비율만큼 폭을 가져 높이가 같아짐 (노트폴리오식 꽉 찬 모자이크)
 const rowsHTML=(files,fig)=>{const rows=[[]];let n=0;files.forEach(f=>f==='|'?rows.push([]):rows[rows.length-1].push(f));
