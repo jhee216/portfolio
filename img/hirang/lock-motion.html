@@ -1,0 +1,257 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>하이랑 자물쇠 모션</title>
+<style>
+html,body{margin:0;height:100%;background:#FFF9EA;overflow:hidden}
+#wrap{position:fixed;inset:0;display:flex;align-items:center;justify-content:center}
+canvas{width:min(100vw,177.78vh);height:min(56.25vw,100vh);display:block;background:#FFF9EA}
+#hint{position:fixed;left:50%;bottom:18px;transform:translateX(-50%);font:500 13px/1 -apple-system,'Pretendard',sans-serif;color:#8C8A80}
+</style>
+</head>
+<body>
+<div id="wrap"><canvas id="c" width="1920" height="1080" aria-label="자물쇠가 그려지고 두 개의 9로 열린 뒤 카메라가 다가가 반원만 남고, 반원 조각들이 모여 다시 자물쇠가 되고, 자물쇠가 책 심볼로 변한 뒤 한 줄로 펴져 지나간 자리에 하이랑 로고가 남는 모션"></canvas></div>
+
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><path id="tmp"/></svg>
+<script>
+'use strict';
+const FRONT='#4F5F4C', BACK='#C1B1D1', BG='#FFF9EA';
+const W=82, N=420;
+const cv=document.getElementById('c'), g=cv.getContext('2d'), tmp=document.getElementById('tmp');
+const CX=960, CY=540;
+
+/* ---------- geometry (all centerlines traced from the guidebook graphics) ---------- */
+// lock (Graphic A), centre of its box = (367.5, 285.5)
+const LOCK={F1:'M200 530.5 C290 530.5 367 470 367 380',S1:'M367 380 L367 200',
+  R1:'M367 200 A162.5 159 0 1 0 42 200 A162.5 159 0 1 0 367 200',
+  R2:'M367 200 A162.5 159 0 1 1 692 200 A162.5 159 0 1 1 367 200',
+  S2:'M367 200 L367 380',F2:'M367 380 C367 470 445 530.5 535 530.5'};
+const LOFF=[-367.5,-285.5];
+// book symbol (하이랑 심볼), stroke 156 -> scaled to the same ribbon width
+const BK=82/156, BOFF=[-980,-1060];
+const BOOK_OUT='M352 1540 L352 900 A314 320 0 0 1 666 580 A314 320 0 0 1 980 840 L980 890 L980 840 A314 320 0 0 1 1294 580 A314 320 0 0 1 1608 900 L1608 1540';
+const BOOK_IN='M352 1540 A314 295 0 0 1 980 1540 A314 295 0 0 1 1608 1540';
+
+function lenOf(d){tmp.setAttribute('d',d);return tmp.getTotalLength()}
+function sample(d,n,off,sc){tmp.setAttribute('d',d);const L=tmp.getTotalLength(),o=[];sc=sc||1;
+  for(let i=0;i<n;i++){const p=tmp.getPointAtLength(L*i/(n-1));o.push([(p.x+off[0])*sc,(p.y+off[1])*sc])}return o}
+function sampleParts(parts,n,off,sc){ // parts sampled proportionally to length, joined into one polyline
+  const Ls=parts.map(lenOf),T=Ls.reduce((a,b)=>a+b,0);let out=[];
+  parts.forEach((d,i)=>{const k=Math.max(2,Math.round(n*Ls[i]/T));const s=sample(d,k,off,sc);out=out.concat(out.length?s.slice(1):s)});
+  return resample(out,n)}
+function resample(p,n){const c=[0];for(let i=1;i<p.length;i++)c.push(c[i-1]+Math.hypot(p[i][0]-p[i-1][0],p[i][1]-p[i-1][1]));
+  const L=c[c.length-1],o=[];let j=0;for(let i=0;i<n;i++){const s=L*i/(n-1);while(j<c.length-2&&c[j+1]<s)j++;const f=(s-c[j])/((c[j+1]-c[j])||1);
+    o.push([p[j][0]+(p[j+1][0]-p[j][0])*f,p[j][1]+(p[j+1][1]-p[j][1])*f])}return o}
+function arcPts(cx,cy,r,a0,a1,n){const o=[];for(let i=0;i<n;i++){const a=a0+(a1-a0)*i/(n-1);o.push([cx+r*Math.cos(a),cy+r*Math.sin(a)])}return o}
+const lerpP=(A,B,e)=>A.map((p,i)=>[p[0]+(B[i][0]-p[0])*e,p[1]+(B[i][1]-p[1])*e]);
+const xf=(P,dx,dy,s,rot)=>{const c=Math.cos(rot||0),si=Math.sin(rot||0);return P.map(p=>{const x=p[0]*(s||1),y=p[1]*(s||1);return [x*c-y*si+dx,x*si+y*c+dy]})};
+
+const LOCK_ALL=sampleParts([LOCK.F1,LOCK.S1,LOCK.R1,LOCK.R2,LOCK.S2,LOCK.F2],N,LOFF);
+const LOCK_L=sampleParts([LOCK.F1,LOCK.S1,LOCK.R1],N/2|0,LOFF);          // the left "9"
+const LOCK_R=sampleParts([LOCK.R2,LOCK.S2,LOCK.F2],N/2|0,LOFF);          // the right, mirrored "9"
+const PARTS=[sampleParts([LOCK.R1],90,LOFF),sampleParts([LOCK.R2],90,LOFF),sampleParts([LOCK.F1,LOCK.S1],90,LOFF),sampleParts([LOCK.S2,LOCK.F2],90,LOFF)];
+const SEGS={R1:sampleParts([LOCK.R1],160,LOFF),R2:sampleParts([LOCK.R2],160,LOFF),F1:sampleParts([LOCK.F1],60,LOFF),F2:sampleParts([LOCK.F2],60,LOFF),S1:sampleParts([LOCK.S1],30,LOFF),S2:sampleParts([LOCK.S2],30,LOFF)};
+const CENT=[SEGS.R1,SEGS.R2,SEGS.F1,SEGS.F2].map((P,k)=>{const Q=k<2?P.slice(0,P.length/2|0):P;const x=Q.reduce((a,p)=>a+p[0],0)/Q.length,y=Q.reduce((a,p)=>a+p[1],0)/Q.length;return [x,y]});
+const BOOK_A=sample(BOOK_OUT,N,BOFF,BK), BOOK_B=sample(BOOK_IN,N/2|0,BOFF,BK);
+
+/* ---------- easing ---------- */
+function bez(p1x,p1y,p2x,p2y){const cx=3*p1x,bx=3*(p2x-p1x)-cx,ax=1-cx-bx,cy=3*p1y,by=3*(p2y-p1y)-cy,ay=1-cy-by;
+  const X=t=>((ax*t+bx)*t+cx)*t,Y=t=>((ay*t+by)*t+cy)*t,dX=t=>(3*ax*t+2*bx)*t+cx;
+  return x=>{if(x<=0)return 0;if(x>=1)return 1;let t=x;for(let i=0;i<8;i++){const e=X(t)-x;if(Math.abs(e)<1e-6)break;const d=dX(t);if(Math.abs(d)<1e-6)break;t-=e/d}return Y(t)}}
+const io=bez(.65,0,.35,1), outE=bez(.22,1,.36,1), inE=bez(.55,0,.85,.3);
+const cl=(v,a,b)=>Math.max(a,Math.min(b,v)), seg=(t,a,b,e)=>(e||io)(cl((t-a)/(b-a),0,1));
+const bell=(t,a,b)=>t<=a||t>=b?0:Math.sin(Math.PI*(t-a)/(b-a));
+const settle=(t,a)=>t<a?0:Math.exp(-3.4*(t-a))*Math.sin((t-a)*13);
+
+/* ===== v2 of the chain. Changes from the last one:
+   - faster, like the reference: changes 0.45-0.7 s, holds 0.3-0.4 s (was 1-1.2 s / 0.5-0.7 s)
+   - one renderer and one geometry for moving and held states, so nothing changes thickness or jumps when a move stops
+   - ring ends of the 9s run a little past the joint inside the ink, so no hairline at the joint
+   - book uses the measured symbol geometry (same as the logo), so its lower stroke no longer changes at the logo
+   - a very slow camera push over the whole piece, so held frames are never fully frozen ===== */
+const DUR=11.6;
+const LOGO=new Image(); LOGO.src='data:image/png;base64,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';
+const E=(t,a,b)=>seg(t,a,b,io);
+const move=(P,dx,dy)=>P.map(p=>[p[0]+dx,p[1]+dy]);
+const bbc=P=>{let a=1e9,b=-1e9,c=1e9,d=-1e9;P.forEach(q=>{a=Math.min(a,q[0]);b=Math.max(b,q[0]);c=Math.min(c,q[1]);d=Math.max(d,q[1])});return [(a+b)/2,(c+d)/2]};
+const rev=P=>P.slice().reverse();
+const arcP=(cx,cy,r,a0,a1,n)=>{const o=[];for(let i=0;i<=n;i++){const a=a0+(a1-a0)*i/n;o.push([cx+r*Math.cos(a),cy+r*Math.sin(a)])}return o};
+const lineP=(a,b,n)=>{const o=[];for(let i=0;i<=n;i++){const t=i/n;o.push([a[0]+(b[0]-a[0])*t,a[1]+(b[1]-a[1])*t])}return o};
+const J=(...P)=>P.reduce((o,p,i)=>o.concat(i?p.slice(1):p),[]);
+const cumL=P=>{const L=[0];for(let i=1;i<P.length;i++)L.push(L[i-1]+Math.hypot(P[i][0]-P[i-1][0],P[i][1]-P[i-1][1]));return L};
+
+/* ---------- renderer: strokes = [{P,a,b,tw}] (P around the stage centre). tw(s) s = 0..1 along the points.
+   No twist anywhere -> all strokes go in ONE path, stroked once (touching parts merge, no seams).
+   Twist -> filled ribbon (front moss / back lavender) with a 0.6 px edge so it keeps the same thickness. ---------- */
+let CAMZ=1;
+function setCam(s,ox,oy){const z=CAMZ;g.setTransform(z*s,0,0,z*s,960*(1-z)+z*ox,540*(1-z)+z*oy)}
+function cut(P,a,b){const n=P.length;if(a<=0&&b>=1)return P.map((p,i)=>[p[0],p[1],i/(n-1)]);
+  const L=cumL(P),T=L[n-1],sa=a*T,sb=b*T,at=s=>{let j=0;while(j<n-2&&L[j+1]<s)j++;const u=Math.max(0,Math.min(1,(s-L[j])/((L[j+1]-L[j])||1)));return [P[j][0]+(P[j+1][0]-P[j][0])*u,P[j][1]+(P[j+1][1]-P[j][1])*u,(j+u)/(n-1)]};
+  const o=[at(sa)];for(let j=0;j<n;j++)if(L[j]>sa&&L[j]<sb)o.push([P[j][0],P[j][1],j/(n-1)]);o.push(at(sb));return o}
+function split(Q){const parts=[];let cur=[Q[0]];for(let k=1;k<Q.length;k++){cur.push(Q[k]);if(k<Q.length-1){const ax=Q[k][0]-Q[k-1][0],ay=Q[k][1]-Q[k-1][1],bx=Q[k+1][0]-Q[k][0],by=Q[k+1][1]-Q[k][1];
+  if(ax*bx+ay*by<-0.3*Math.hypot(ax,ay)*Math.hypot(bx,by)){parts.push(cur);cur=[Q[k]]}}}parts.push(cur);return parts}
+function draw_(list,T){
+  T=T||[1,CX,CY];if(T.length===6)g.setTransform(...T);else setCam(...T);const LWD=list.LW||W;
+  const vis=list.filter(s=>s.b-s.a>0.0005).map(s=>({s,Q:cut(s.P,s.a,s.b)}));
+  const still=vis.every(v=>!v.s.tw||v.Q.every(q=>Math.abs(v.s.tw(q[2]))<0.02));
+  if(still){g.beginPath();vis.forEach(v=>split(v.Q).forEach(Q=>Q.forEach((q,k)=>k?g.lineTo(q[0],q[1]):g.moveTo(q[0],q[1]))));
+    g.lineWidth=LWD;g.lineCap='butt';g.lineJoin='round';g.strokeStyle=FRONT;g.stroke();return}
+  vis.forEach(v=>split(v.Q).forEach(Q=>{if(Q.length<2)return;let run=[],face=null;
+    const flush=()=>{if(run.length>1){g.beginPath();run.forEach((q,k)=>k?g.lineTo(q[0],q[1]):g.moveTo(q[0],q[1]));for(let k=run.length-1;k>=0;k--)g.lineTo(run[k][2],run[k][3]);g.closePath();
+      g.fillStyle=face?FRONT:BACK;g.fill();g.lineWidth=0.6;g.strokeStyle=g.fillStyle;g.stroke()}run=[]};
+    for(let k=0;k<Q.length;k++){const A=Q[Math.max(0,k-2)],B=Q[Math.min(Q.length-1,k+2)];let tx=B[0]-A[0],ty=B[1]-A[1];const l=Math.hypot(tx,ty)||1;tx/=l;ty/=l;
+      const jw=list.JM?Math.max(0,Math.min(1,(Math.hypot(Q[k][0]-list.JM[0],Q[k][1]-list.JM[1])-60)/150)):1,th=v.s.tw?v.s.tw(Q[k][2])*jw:0,c=Math.cos(th),hw=LWD/2*Math.max(0.05,Math.abs(c)),f=c>=0?1:0,q=[Q[k][0]-ty*hw,Q[k][1]+tx*hw,Q[k][0]+ty*hw,Q[k][1]-tx*hw];
+      if(face!==null&&f!==face){run.push(q);flush()}face=f;run.push(q)}flush()}));
+}
+const headTw=(b,amt,span)=>s=>{const d=(b-s)/(span||0.09);return Math.PI*1.05*amt*Math.exp(-d*d)};
+const tailTw=(a,amt,span)=>s=>{const d=(s-a)/(span||0.12);return Math.PI*1.05*amt*Math.exp(-d*d)};
+const waveTw=(amt,t,len)=>s=>amt*Math.PI*0.6*Math.sin(s*(len||9)-t*7);
+
+/* ---------- shapes (dense) ---------- */
+// sample part by part so every corner (e.g. ring -> stem at the joint) stays an exact point
+function SP(parts,n){const Ls=parts.map(lenOf),T=Ls.reduce((a,b)=>a+b,0);const k=Ls.map(L=>Math.max(2,Math.round((n-1)*L/T)));k[k.length-1]+=(n-1)-k.reduce((a,b)=>a+b,0);
+  let o=[];parts.forEach((d,i)=>{const q=sample(d,k[i]+1,LOFF);o=o.concat(i?q.slice(1):q)});return o}
+function SPA(parts,n){const Ls=parts.map(P=>{const L=cumL(P);return L[L.length-1]}),T=Ls.reduce((a,b)=>a+b,0);const k=Ls.map(L=>Math.max(2,Math.round((n-1)*L/T)));k[k.length-1]+=(n-1)-k.reduce((a,b)=>a+b,0);
+  let o=[];parts.forEach((P,i)=>{const q=resample(P,k[i]+1);o=o.concat(i?q.slice(1):q)});return o}
+const P_LOCK=SP([LOCK.F1,LOCK.S1,LOCK.R1,LOCK.R2,LOCK.S2,LOCK.F2],1400);
+const OV=d=>sample(d,2,LOFF);   // helper unused
+const R1_LEAD='M367 200 A162.5 159 0 0 0 364.2 170.8', R2_LEAD='M367 200 A162.5 159 0 0 1 369.8 170.8';  // first ~30 units of each ring (path run-on inside the ink)
+// 9s: foot -> stem -> ring -> runs on a little over its own start. Right 9 is the mirror order, so no corner sits at its joint
+const P_L9=SP([LOCK.F1,LOCK.S1,LOCK.R1,R1_LEAD],700), P_R9=SP(['M535 530.5 C445 530.5 367 470 367 380','M367 380 L367 200',LOCK.R2,R2_LEAD],700);
+// held 9s: ring end runs on over its own start (inside the ink) so the joint has no edge
+const L9_HOLD=[P_L9], R9_HOLD=[P_R9];
+const GAP=150, TILT=0.10;
+const pL=(P,e)=>xf(P,-GAP*e,10*e,1,-TILT*e), pR=(P,e)=>xf(P,GAP*e,10*e,1,TILT*e);
+const C9=bbc(P_L9);
+const HALF=(()=>{const H=resample(arcPts(0,60,210,Math.PI,2*Math.PI,200),P_L9.length),c=bbc(H);return move(H,-c[0],-c[1])})();
+// draft-5 pieces, dense
+const S={R1:SP([LOCK.R1],400),R2:SP([LOCK.R2],400),F1:SP([LOCK.F1],150),F2:SP([LOCK.F2],150),S1:SP([LOCK.S1],80),S2:SP([LOCK.S2],80)};
+const CEN=[S.R1,S.R2,S.F1,S.F2].map((P,k)=>{const Q=k<2?P.slice(0,P.length/2|0):P;return [Q.reduce((a,p)=>a+p[0],0)/Q.length,Q.reduce((a,p)=>a+p[1],0)/Q.length]});
+const DEST=[[-470,-150,-0.9],[470,-130,0.8],[-380,220,0.5],[400,230,-0.6]];
+function piece(P,k,d){const c=CEN[k],q=DEST[k];return P.map(p=>{const x=(p[0]-c[0])*(1-0.3*d),y=(p[1]-c[1])*(1-0.3*d),cs=Math.cos(q[2]*d),sn=Math.sin(q[2]*d);return [x*cs-y*sn+c[0]+q[0]*d,x*sn+y*cs+c[1]+q[1]*d]})}
+const R1TOP_OUT=piece(resample(S.R1.slice(0,201),P_L9.length),0,1);
+// book: measured on the symbol file (2000 canvas: legs x 355/1610, arch r 313.5, arch centres y 890, baseline 1540, stroke 156), x 82/156, centred
+const K=82/156, bx=x=>(x-982.5)*K, by=y=>(y-1019)*K, br=313.5*K;
+const bL=bx(355), bR=bx(1610), bC=bx(982.5), yA=by(890), yB=by(1540);
+const BKA=SPA([lineP([bL,yB],[bL,yA],60),arcP((bL+bC)/2,yA,br,Math.PI,2*Math.PI,300),arcP((bC+bR)/2,yA,br,Math.PI,2*Math.PI,300),lineP([bR,yA],[bR,yB],60)],1400);
+const BKB=J(arcP((bL+bC)/2,yB,br,Math.PI,2*Math.PI,300),arcP((bC+bR)/2,yB,br,Math.PI,2*Math.PI,300));
+// logo (green symbol + wordmark file 979 x 240; symbol box x 3..233, y 5..174)
+const LS=1.25, LW=979*LS, LH=240*LS, LX=960-LW/2, LY=540-LH/2;
+const BS=230*LS/(bR-bL+W), BOOK_END=[BS, LX+3*LS-(bL-W/2)*BS, LY+5*LS-(yA-br-W/2)*BS];
+const GL=[lineP([261.5,5],[261.5,174],40),J(arcP(312.5,111.75,51,Math.PI,2*Math.PI,60),lineP([363.5,111.75],[363.5,174],20)),lineP([396.5,48],[396.5,174],30),
+  J(lineP([436.5,174],[436.5,111.75],20),arcP(487.5,111.75,51,Math.PI,2*Math.PI-0.2,60)),J(arcP(622,111,50.75,0,-2*Math.PI,120),lineP([673,111],[673,174],20)),
+  J(lineP([706.5,174],[706.5,111.75],20),arcP(757.5,111.75,51,Math.PI,2*Math.PI,60),lineP([808.5,111.75],[808.5,174],20)),
+  J(arcP(892.5,111,51,0,-2*Math.PI,120),lineP([943.5,111],[943.5,166],20),arcP(893,166,50.5,0,Math.PI/2,40))];
+const GLL=GL.map(P=>{const L=cumL(P);return L[L.length-1]}), GLT=GLL.reduce((a,b)=>a+b,0);
+const MK=document.createElement('canvas');MK.width=1920;MK.height=1080;const mg=MK.getContext('2d');
+function wordmark(p,full){
+  mg.setTransform(1,0,0,1,0,0);mg.clearRect(0,0,1920,1080);mg.setTransform(LS,0,0,LS,LX,LY);
+  mg.lineWidth=36;mg.lineCap='round';mg.lineJoin='round';mg.strokeStyle='#000';let left=p*GLT;
+  for(let i=0;i<GL.length&&left>0;i++){const P=GL[i],L=cumL(P),s=Math.min(left,GLL[i]);left-=GLL[i];
+    mg.beginPath();mg.moveTo(P[0][0],P[0][1]);let j=1;for(;j<P.length&&L[j]<=s;j++)mg.lineTo(P[j][0],P[j][1]);
+    if(j<P.length){const u=(s-L[j-1])/((L[j]-L[j-1])||1);mg.lineTo(P[j-1][0]+(P[j][0]-P[j-1][0])*u,P[j-1][1]+(P[j][1]-P[j-1][1])*u)}mg.stroke()}
+  mg.setTransform(1,0,0,1,0,0);mg.globalCompositeOperation='source-in';mg.drawImage(LOGO,240,0,739,240,LX+240*LS,LY,739*LS,LH);mg.globalCompositeOperation='source-over';
+  setCam(1,0,0);g.drawImage(MK,0,0);
+  if(full>0){g.globalAlpha=full;g.drawImage(LOGO,LX,LY,LW,LH);g.globalAlpha=1}
+}
+
+/* ---------- v3 ----------
+   - the two 9s: the camera moves in on the left ring until only its top half is in the frame; what left the
+     frame is gone, so the half ring is what remains (nothing vanishes on screen)
+   - lock -> book is draft 3 as it was (its own paths and timing), only placed in the middle of the frame
+   - ending: the book straightens into one line (draft 6) and the line slides across; the logo is left behind where it passed */
+// draft-3 book, centred
+// sampled piece by piece so the corners of the symbol (centre notch, middle of the lower arches) stay exact points
+function SPB(parts,n){const Ls=parts.map(lenOf),T=Ls.reduce((a,b)=>a+b,0);const k=Ls.map(L=>Math.max(2,Math.round((n-1)*L/T)));k[k.length-1]+=(n-1)-k.reduce((a,b)=>a+b,0);
+  let o=[];parts.forEach((d,i)=>{const q=sample(d,k[i]+1,BOFF,BK);o=o.concat(i?q.slice(1):q)});return o}
+const B3A0=SPB(['M352 1540 L352 900','M352 900 A314 320 0 0 1 666 580','M666 580 A314 320 0 0 1 980 840','M980 840 L980 890','M980 890 L980 840',
+  'M980 840 A314 320 0 0 1 1294 580','M1294 580 A314 320 0 0 1 1608 900','M1608 900 L1608 1540'],1400);
+const B3B0=SPB(['M352 1540 A314 295 0 0 1 980 1540','M980 1540 A314 295 0 0 1 1608 1540'],700);
+const B3DY=-bbc(B3A0)[1], B3A=move(B3A0,0,B3DY), B3B=move(B3B0,0,B3DY);
+const LINE=resample([[-700,0],[700,0]],1400);
+/* ---------- v4 camera: one smooth camera over the whole piece (music-show style: slow push, drift, slight roll),
+   plus the push-in onto the left ring. All camera keys are joined with a smooth curve, so it never jerks. ---------- */
+const mul=(A,B)=>[A[0]*B[0]+A[2]*B[1],A[1]*B[0]+A[3]*B[1],A[0]*B[2]+A[2]*B[3],A[1]*B[2]+A[3]*B[3],A[0]*B[4]+A[2]*B[5]+A[4],A[1]*B[4]+A[3]*B[5]+A[5]];
+const TR=(x,y)=>[1,0,0,1,x,y], RS=(r,z)=>[Math.cos(r)*z,Math.sin(r)*z,-Math.sin(r)*z,Math.cos(r)*z,0,0];
+// keys: time, zoom, roll, pan x, pan y
+const CK=[[0,0.94,-0.02,30,10],[1.5,1.0,0,0,0],[2.4,1.03,0.01,-12,0],[3.3,1.04,0,0,0],[4.3,1.0,0,0,0],[5.25,1.025,-0.01,10,-4],[7.35,1.07,0.008,-8,0],[7.95,1.0,0,0,0],[9.2,1.02,-0.006,0,0],[10.4,1,0,0,0],[11.6,1,0,0,0]];
+function camAt(t){let k=0;while(k<CK.length-2&&t>CK[k+1][0])k++;const A=CK[k],B=CK[k+1],h=B[0]-A[0],u=Math.max(0,Math.min(1,(t-A[0])/h));
+  const P=CK[Math.max(0,k-1)],Nx=CK[Math.min(CK.length-1,k+2)],h00=2*u*u*u-3*u*u+1,h10=u*u*u-2*u*u+u,h01=-2*u*u*u+3*u*u,h11=u*u*u-u*u;
+  const out=[];for(let j=1;j<5;j++){const m0=k===0?0:(B[j]-P[j])/(B[0]-P[0])*h*0.5,m1=k+1===CK.length-1?0:(Nx[j]-A[j])/(Nx[0]-A[0])*h*0.5;out.push(h00*A[j]+h10*m0+h01*B[j]+h11*m1)}return out}
+function G(t){const [z,r,px,py]=camAt(t);return mul(mul(TR(960+px,540+py),RS(r,z)),TR(-960,-540))}   // stage -> screen
+const LOCAL=TR(960,540);                                                                          // lock units -> stage
+// push-in onto the left ring: its centre goes to the bottom middle, the ring is levelled
+const RC=xf([[204.5-367.5,200-285.5]],-GAP,10,1,-TILT)[0], ZC=2.5;
+function C(u){const z=Math.exp(Math.log(ZC)*u),r=TILT*u;return mul(TR(0,540*u),mul(RS(r,z),TR(-RC[0]*u,-RC[1]*u)))}
+const sm5=u=>{u=Math.max(0,Math.min(1,u));return u*u*u*(u*(u*6-15)+10)};
+const M=(t,u)=>mul(G(t),mul(LOCAL,C(u||0)));
+const TOP_L=pL(resample(S.R1.slice(0,201),P_L9.length),1);
+/* ---------- ending: the line runs into the logo and travels along its strokes like writing; the logo is left where it went ---------- */
+const LP=(x,y)=>[LX+x*LS,LY+y*LS];
+const cub=(p0,p1,p2,p3,n)=>{const o=[];for(let i=0;i<=n;i++){const t=i/n,u=1-t;o.push([u*u*u*p0[0]+3*u*u*t*p1[0]+3*u*t*t*p2[0]+t*t*t*p3[0],u*u*u*p0[1]+3*u*u*t*p1[1]+3*u*t*t*p2[1]+t*t*t*p3[1]])}return o};
+// book symbol centre lines in the logo file (measured box x 3..233, y 5..174, stroke 25.5): legs 15.75/220.25, arch r 51.1, arch centres y 68.9, baseline 174
+const sx0=15.75,sx1=220.25,scx=118,sr=51.12,sya=68.9,syb=174;
+const SYM=J(lineP([sx0,syb],[sx0,sya],20),arcP((sx0+scx)/2,sya,sr,Math.PI,2*Math.PI,60),arcP((scx+sx1)/2,sya,sr,Math.PI,2*Math.PI,60),lineP([sx1,sya],[sx1,syb],20),
+  arcP((scx+sx1)/2,syb,sr,0,-Math.PI,60),arcP((sx0+scx)/2,syb,sr,0,-Math.PI,60));
+const STROKES=[SYM,...GL].map(P=>P.map(q=>LP(q[0],q[1])));
+const dirOf=(P,end)=>{const a=end?P[P.length-2]:P[0],b=end?P[P.length-1]:P[1];const l=Math.hypot(b[0]-a[0],b[1]-a[1])||1;return [(b[0]-a[0])/l,(b[1]-a[1])/l]};
+const link=(A,B,k)=>{const p0=A[A.length-1],p3=B[0],d0=dirOf(A,true),d1=dirOf(B,false),L=Math.hypot(p3[0]-p0[0],p3[1]-p0[1])*(k||0.45);
+  return cub(p0,[p0[0]+d0[0]*L,p0[1]+d0[1]*L],[p3[0]-d1[0]*L,p3[1]-d1[1]*L],p3,30)};
+const LINE_ST=resample([[1660,540],[260,540]],200);                      // the line, run from its right end to its left end
+let PATH=LINE_ST.slice(), MARKS=[];
+{let prev=LINE_ST;STROKES.forEach(P=>{const c=link(prev,P,0.5);PATH=PATH.concat(c.slice(1));const s0=cumL(PATH)[PATH.length-1];PATH=PATH.concat(P.slice(1));const s1=cumL(PATH)[PATH.length-1];MARKS.push([s0,s1]);prev=P})}
+const PL=cumL(PATH), PT=PL[PL.length-1];
+function pathCut(a,b){const o=[];let j=0;const at=s=>{while(j<PATH.length-2&&PL[j+1]<s)j++;const u=Math.max(0,Math.min(1,(s-PL[j])/((PL[j+1]-PL[j])||1)));return [PATH[j][0]+(PATH[j+1][0]-PATH[j][0])*u,PATH[j][1]+(PATH[j+1][1]-PATH[j][1])*u]};
+  o.push(at(a));for(let k=j;k<PATH.length;k++){if(PL[k]>a&&PL[k]<b)o.push(PATH[k]);if(PL[k]>=b)break}j=0;o.push(at(b));return o}
+const MK2=document.createElement('canvas');MK2.width=1920;MK2.height=1080;const m2=MK2.getContext('2d');
+function revealLogo(head,full,Gm){
+  m2.setTransform(1,0,0,1,0,0);m2.clearRect(0,0,1920,1080);m2.lineWidth=36*LS;m2.lineCap='round';m2.lineJoin='round';m2.strokeStyle='#000';
+  MARKS.forEach(([s0,s1])=>{if(head<=s0)return;const P=pathCut(s0,Math.min(head,s1));m2.beginPath();P.forEach((q,k)=>k?m2.lineTo(q[0],q[1]):m2.moveTo(q[0],q[1]));m2.stroke()});
+  m2.globalCompositeOperation='source-in';m2.drawImage(LOGO,LX,LY,LW,LH);m2.globalCompositeOperation='source-over';
+  g.setTransform(...Gm);g.drawImage(MK2,0,0);if(full>0){g.globalAlpha=full;g.drawImage(LOGO,LX,LY,LW,LH);g.globalAlpha=1}
+}
+function draw(t){
+  t=((t%DUR)+DUR)%DUR;
+  g.setTransform(1,0,0,1,0,0);g.fillStyle=BG;g.fillRect(0,0,1920,1080);CAMZ=1;
+  if(t<1.5){const b=E(t,0.2,1.15);draw_([{P:P_LOCK,a:0,b,tw:headTw(b,bell(t,0.2,1.2))}],M(t));return}
+  if(t<2.4){const e=E(t,1.5,2.1),tw=s=>0.5*bell(t,1.5,2.1)*Math.sin(s*8-t*6);
+    const L=[{P:pL(P_L9,e),a:0,b:1,tw:t<2.1?tw:null},{P:pR(P_R9,e),a:0,b:1,tw:t<2.1?tw:null}];L.JM=[-0.5,-85.5];draw_(L,M(t));return}
+  // camera pushes in on the left ring (slow in, slow out); everything but its top half leaves the frame
+  if(t<3.3){draw_([{P:pL(P_L9,1),a:0,b:1},{P:pR(P_R9,1),a:0,b:1}],M(t,sm5((t-2.4)/0.9)));return}
+  // only the half ring is left; the camera pulls back while the half ring moves to its piece place and the other pieces are written in
+  if(t<4.3){const u=1-sm5((t-3.5)/0.8), m=sm5((t-3.5)/0.8), wr=E(t,3.8,4.25);
+    draw_([{P:lerpP(TOP_L,R1TOP_OUT,m),a:0,b:1,tw:t>3.5?waveTw(0.35*bell(t,3.5,4.3),t,6):null}],M(t,u));
+    if(wr>0)draw_([{P:piece(S.R2,1,1),a:0,b:0.5*wr,tw:headTw(0.5*wr,bell(t,3.8,4.25),0.1)},
+      {P:piece(S.F1,2,1),a:0,b:wr,tw:headTw(wr,bell(t,3.8,4.25))},{P:piece(S.F2,3,1),a:0,b:wr,tw:headTw(wr,bell(t,3.8,4.25))}],M(t,u));
+    return}
+  if(t<5.25){
+    if(t>=4.95){draw_([{P:P_LOCK,a:0,b:1}],M(t));return}
+    const d=1-E(t,4.3,4.8), r=1-E(t,4.6,4.95), tw=waveTw(0.6*bell(t,4.3,4.8),t,5), ht=b=>headTw(b,bell(t,4.6,4.95),0.2);
+    const PL_=[{P:S.S1,a:0,b:1-r,tw:ht(1-r)},{P:S.S2,a:r,b:1},
+      {P:piece(S.R1,0,d),a:0,b:1-0.5*r,tw:s=>ht(1-0.5*r)(s)+tw(s)},{P:piece(S.R2,1,d),a:0,b:1-0.5*r,tw:s=>ht(1-0.5*r)(s)+tw(s)},
+      {P:piece(S.F1,2,d),a:0,b:1,tw:s=>0.35*tw(s)},{P:piece(S.F2,3,d),a:0,b:1,tw:s=>0.35*tw(s)}];PL_.JM=[-0.5,-85.5];draw_(PL_,M(t));return}
+  // lock -> book: draft 3 exactly
+  if(t<7.35){const e=E(t,5.25,6.45),ib=E(t,6.05,6.85);
+    draw_([{P:lerpP(P_LOCK,B3A,e),a:0,b:1,tw:t<6.65?waveTw(bell(t,5.25,6.65),t):null},
+           {P:B3B,a:0.5-ib/2,b:0.5+ib/2,tw:t<6.95?s=>headTw(0.5+ib/2,bell(t,6.05,6.95),0.12)(s):null}],M(t));return}
+  // book -> one line (draft 6)
+  if(t<7.95){const e=E(t,7.35,7.95),ib=1-E(t,7.35,7.75);
+    const L=[{P:lerpP(B3A,LINE,e),a:0,b:1,tw:waveTw(bell(t,7.35,7.95),t,6)}];if(ib>0)L.push({P:B3B,a:0.5-ib/2,b:0.5+ib/2});draw_(L,M(t));return}
+  // the line runs into the logo and writes along its strokes, getting thinner to the logo's stroke; the logo stays where it passed
+  const Gm=G(t), L0=1400, head=L0+(PT-L0)*sm5((t-7.95)/2.15), tail=Math.min(head-1,PT*sm5((t-7.95)/2.4));
+  const full=E(t,10.35,10.5);
+  revealLogo(head,full,Gm);
+  if(tail<PT-1){const w=W+(32-W)*sm5((t-7.95)/0.7);const R=[{P:pathCut(Math.max(0,tail),head),a:0,b:1,tw:s=>headTw(1,0.5*bell(t,7.95,10.4),0.08)(s)}];R.LW=w;draw_(R,Gm)}
+}
+/* player */
+let playing=true,t0=performance.now(),T=0;
+function frame(now){if(playing){T=(now-t0)/1000}draw(T);requestAnimationFrame(frame)}
+window.__seek=t=>{playing=false;T=t;draw(t);return true};
+LOGO.onload=()=>{window.__ready=true;if(!/[?&]export/.test(location.search))requestAnimationFrame(frame)};
+if(/[?&]export/.test(location.search)){playing=false;document.getElementById('hint').remove();cv.style.width='1920px';cv.style.height='1080px'}
+addEventListener('keydown',e=>{if(e.code==='Space'){e.preventDefault();if(playing){playing=false}else{playing=true;t0=performance.now()-T*1000}}if(e.key==='r'||e.key==='R'){playing=true;t0=performance.now()}});
+</script>
+</body>
+</html>
